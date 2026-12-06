@@ -1,0 +1,77 @@
+{
+  "about_me": "Hasan, 22, lives in Baku (Azerbaijan). Wants to build things with AI tools (uses Claude a lot). Trades crypto (BTC, ETH, SOL, HYPE) on Hyperliquid and is a small long-term stock investor. Wants early signals and important news that most people don't see just scrolling Twitter or Instagram. Only wants news that may need his attention or action today.",
+
+  "timezone": "Asia/Baku",
+  "quiet_hours": { "start": 1, "end": 8 },
+  "max_alerts_per_day": 5,
+  "events_hour": 8,
+  "max_item_age_hours": 12,
+
+  "models": {
+    "filter": "claude-haiku-5-5",
+    "verify": "claude-haiku-5-5",
+    "events": "claude-haiku-5-5"
+  },
+
+  "thresholds": { "alert": 8, "priority_alert": 7 },
+
+  "priority_companies": {
+    "NVDA": "Nvidia - its future: new chips and roadmap, launch dates or delays, big customer deals, China and export rules, earnings guidance, big investments, competition (AMD, Google TPUs)",
+    "NBIS": "Nebius - new data centers and capacity, big contracts and customers (like Microsoft), funding, SEC filings, Nvidia partnership",
+    "SK hynix": "SK hynix - HBM memory, supply deals with Nvidia, new fabs, competition with Samsung and Micron"
+  },
+
+  "watchlist": {
+    "stocks": ["NVDA (Nvidia)", "NBIS (Nebius)", "SK hynix", "SLS (SELLAS Life Sciences)", "O (Realty Income)", "GOOGL (Alphabet / Google)"],
+    "crypto": ["BTC", "ETH", "SOL", "HYPE (Hyperliquid)"]
+  },
+
+  "sec_user_agent": "EarlySignal personal news bot admin@earlysignal.local",
+
+  "feeds": [
+    { "name": "OpenAI blog", "url": "https://openai.com/news/rss.xml", "category": "ai" },
+    { "name": "Google DeepMind blog", "url": "https://deepmind.google/blog/rss.xml", "category": "ai" },
+    { "name": "Google AI blog", "url": "https://blog.google/technology/ai/rss/", "category": "ai" },
+    { "name": "Hugging Face blog", "url": "https://huggingface.co/blog/feed.xml", "category": "ai" },
+    { "name": "News: Anthropic / Claude", "gnews": "Anthropic OR \"Claude AI\"", "category": "ai" },
+    { "name": "News: AI labs", "gnews": "OpenAI OR DeepMind OR Gemini OR xAI OR Grok OR DeepSeek OR Qwen OR Mistral OR \"Meta AI\"", "category": "ai" },
+    { "name": "News: AI model leaks", "gnews": "AI model (leak OR leaked OR reportedly OR \"sources say\")", "category": "ai" },
+    { "name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "category": "ai" },
+    { "name": "The Verge AI", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "category": "ai" },
+
+    { "name": "Hacker News (rising)", "url": "https://hnrss.org/newest?points=100", "category": "early", "limit": 20 },
+    { "name": "Reddit r/LocalLLaMA", "url": "https://www.reddit.com/r/LocalLLaMA/hot/.rss?limit=15", "category": "early", "limit": 15 },
+    { "name": "Reddit r/singularity", "url": "https://www.reddit.com/r/singularity/hot/.rss?limit=15", "category": "early", "limit": 15 },
+    { "name": "Reddit r/OpenAI", "url": "https://www.reddit.com/r/OpenAI/hot/.rss?limit=10", "category": "early", "limit": 10 },
+    { "name": "Reddit r/ClaudeAI", "url": "https://www.reddit.com/r/ClaudeAI/hot/.rss?limit=10", "category": "early", "limit": 10 },
+    { "name": "GitHub trending", "url": "https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml", "category": "early", "limit": 10, "long_memory": true },
+    { "name": "Hugging Face trending models", "type": "hf_trending", "category": "early", "limit": 10, "long_memory": true },
+
+    { "name": "News: Nvidia", "gnews": "Nvidia", "category": "stocks", "priority": true },
+    { "name": "News: Nebius", "gnews": "Nebius", "category": "stocks", "priority": true },
+    { "name": "News: SK hynix", "gnews": "\"SK hynix\" OR HBM", "category": "stocks", "priority": true },
+    { "name": "News: SK hynix (Korean)", "gnews": "SK하이닉스", "lang": "ko", "category": "stocks", "priority": true },
+    { "name": "News: SELLAS", "gnews": "\"SELLAS Life Sciences\" OR galinpepimut", "category": "stocks" },
+    { "name": "News: Realty Income", "gnews": "\"Realty Income\"", "category": "stocks" },
+    { "name": "News: Alphabet", "gnews": "Alphabet stock OR \"Google stock\"", "category": "stocks" },
+    { "name": "News: big stock moves (tech)", "gnews": "stock (plunges OR soars OR surges OR tumbles) (AI OR chip OR tech)", "category": "stocks" },
+    { "name": "News: analyst moves (tech)", "gnews": "(upgrade OR downgrade) analyst (AI OR chip OR semiconductor) stock", "category": "stocks" },
+    { "name": "Reuters tech", "gnews": "site:reuters.com (technology OR AI OR chips)", "category": "stocks" },
+    { "name": "SEC filings: Nvidia", "type": "sec", "ticker": "NVDA", "form": "8-K", "category": "stocks", "priority": true },
+    { "name": "SEC filings: Nebius", "type": "sec", "ticker": "NBIS", "form": "6-K", "category": "stocks", "priority": true },
+    { "name": "SEC filings: SELLAS", "type": "sec", "ticker": "SLS", "form": "8-K", "category": "stocks" },
+    { "name": "FDA press releases", "url": "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml", "category": "stocks" },
+
+    { "name": "CoinDesk", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/", "category": "crypto" },
+    { "name": "The Block", "url": "https://www.theblock.co/rss.xml", "category": "crypto" },
+    { "name": "News: Hyperliquid", "gnews": "Hyperliquid OR \"HYPE token\"", "category": "crypto" },
+    { "name": "News: Solana", "gnews": "Solana", "category": "crypto" },
+    { "name": "News: crypto regulation & ETFs", "gnews": "crypto (ETF OR SEC OR regulation OR hack OR exploit)", "category": "crypto" },
+
+    { "name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/", "category": "breakthrough" },
+    { "name": "Nature", "url": "https://www.nature.com/nature.rss", "category": "breakthrough" },
+    { "name": "NASA", "url": "https://www.nasa.gov/news-release/feed/", "category": "breakthrough" },
+    { "name": "News: breakthroughs", "gnews": "(breakthrough OR \"first time\" OR proven OR solved) (scientists OR mathematicians OR researchers)", "category": "breakthrough" },
+    { "name": "Top world headlines", "url": "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en", "category": "world", "limit": 25 }
+  ]
+}
