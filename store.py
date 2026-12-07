@@ -21,7 +21,7 @@ DEFAULT_STATE = {
     "feedback": [],             # [{header, vote, ts}]
     "watch_added": [],
     "watch_removed": [],
-    "daily": {"date": None, "count": 0},
+    "alerts_today": {"date": None, "count": 0},   # alerts sent today
     "events_date": None,
     "unlocks_sent": [],
     "problems": {},             # problem key -> unix time last reported
@@ -36,6 +36,8 @@ def load():
         try:
             saved = json.loads(STATE_PATH.read_text(encoding="utf-8"))
             state.update(saved)
+            state.pop("daily", None)        # old names of the alert counter
+            state.pop("day_count", None)
         except (ValueError, OSError) as exc:
             print(f"[state] could not read state.json ({exc}); starting fresh")
     return state

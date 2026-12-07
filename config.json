@@ -1,9 +1,14 @@
 {
-  "about_me": "Hasan, 22, lives in Baku (Azerbaijan). Wants to build things with AI tools (uses Claude a lot). Trades crypto (BTC, ETH, SOL, HYPE) on Hyperliquid and is a small long-term stock investor. Wants early signals and important news that most people don't see just scrolling Twitter or Instagram. Only wants news that may need his attention or action today.",
+  "about_me": "Hasan, 22, lives in Baku (Azerbaijan). Wants to build things with AI tools (uses Claude a lot). Trades crypto (BTC, ETH, SOL, HYPE) on Hyperliquid and is a small long-term stock investor. Stocks he HOLDS: NBIS (Nebius), SK hynix, SLS (SELLAS), O (Realty Income). Stocks he is WATCHING to maybe buy: NVDA (Nvidia), GOOGL (Alphabet), IBM. Also interested in quantum computing (main quantum stock he watches: IBM) and in anything quantum computing means for crypto security. Wants early signals and important news that most people don't see just scrolling Twitter or Instagram. Reads normal news in a separate daily digest; on Telegram he ONLY wants the most important news that may need action from him.",
 
   "timezone": "Asia/Baku",
-  "quiet_hours": { "start": 1, "end": 8 },
-  "max_alerts_per_day": 5,
+  "night_hours": { "start": 1, "end": 8 },
+  "max_alerts_per_day": 3,
+  "max_alerts_per_day_historic": 10,
+  "max_alerts_per_run": 1,
+  "max_historic_per_run": 2,
+  "min_hours_between_alerts": 3,
+  "historic_score": 10,
   "events_hour": 8,
   "max_item_age_hours": 12,
 
@@ -13,16 +18,17 @@
     "events": "claude-haiku-5-5"
   },
 
-  "thresholds": { "alert": 8, "priority_alert": 7 },
+  "thresholds": { "alert": 9, "priority_alert": 8 },
 
   "priority_companies": {
     "NVDA": "Nvidia - its future: new chips and roadmap, launch dates or delays, big customer deals, China and export rules, earnings guidance, big investments, competition (AMD, Google TPUs)",
     "NBIS": "Nebius - new data centers and capacity, big contracts and customers (like Microsoft), funding, SEC filings, Nvidia partnership",
-    "SK hynix": "SK hynix - HBM memory, supply deals with Nvidia, new fabs, competition with Samsung and Micron"
+    "SK hynix": "SK hynix - HBM memory, supply deals with Nvidia, new fabs, competition with Samsung and Micron",
+    "IBM": "IBM - quantum computing roadmap and milestones (new processors, error correction, fault-tolerant quantum computer), big quantum deals, earnings and guidance, AI/software business"
   },
 
   "watchlist": {
-    "stocks": ["NVDA (Nvidia)", "NBIS (Nebius)", "SK hynix", "SLS (SELLAS Life Sciences)", "O (Realty Income)", "GOOGL (Alphabet / Google)"],
+    "stocks": ["NVDA (Nvidia)", "NBIS (Nebius)", "SK hynix", "SLS (SELLAS Life Sciences)", "O (Realty Income)", "GOOGL (Alphabet / Google)", "IBM"],
     "crypto": ["BTC", "ETH", "SOL", "HYPE (Hyperliquid)"]
   },
 
@@ -51,6 +57,8 @@
     { "name": "News: Nebius", "gnews": "Nebius", "category": "stocks", "priority": true },
     { "name": "News: SK hynix", "gnews": "\"SK hynix\" OR HBM", "category": "stocks", "priority": true },
     { "name": "News: SK hynix (Korean)", "gnews": "SK하이닉스", "lang": "ko", "category": "stocks", "priority": true },
+    { "name": "News: IBM", "gnews": "IBM (quantum OR earnings OR deal OR CEO OR acquisition)", "category": "stocks", "priority": true },
+    { "name": "SEC filings: IBM", "type": "sec", "ticker": "IBM", "form": "8-K", "category": "stocks", "priority": true },
     { "name": "News: SELLAS", "gnews": "\"SELLAS Life Sciences\" OR galinpepimut", "category": "stocks" },
     { "name": "News: Realty Income", "gnews": "\"Realty Income\"", "category": "stocks" },
     { "name": "News: Alphabet", "gnews": "Alphabet stock OR \"Google stock\"", "category": "stocks" },
@@ -62,6 +70,10 @@
     { "name": "SEC filings: SELLAS", "type": "sec", "ticker": "SLS", "form": "8-K", "category": "stocks" },
     { "name": "FDA press releases", "url": "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml", "category": "stocks" },
 
+    { "name": "News: quantum breakthroughs", "gnews": "\"quantum computer\" OR \"quantum computing\" (breakthrough OR qubits OR \"error correction\" OR \"logical qubits\" OR unveils)", "category": "quantum" },
+    { "name": "News: IBM quantum", "gnews": "\"IBM quantum\" OR \"IBM\" qubits", "category": "quantum", "priority": true },
+    { "name": "News: quantum stocks", "gnews": "IonQ OR Rigetti OR \"D-Wave\" OR Quantinuum OR \"Quantum Computing Inc\"", "category": "quantum" },
+    { "name": "News: quantum vs crypto", "gnews": "quantum (Bitcoin OR Ethereum OR crypto OR encryption) (threat OR \"post-quantum\" OR \"quantum-safe\" OR \"quantum-resistant\")", "category": "quantum" },
     { "name": "CoinDesk", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/", "category": "crypto" },
     { "name": "The Block", "url": "https://www.theblock.co/rss.xml", "category": "crypto" },
     { "name": "News: Hyperliquid", "gnews": "Hyperliquid OR \"HYPE token\"", "category": "crypto" },

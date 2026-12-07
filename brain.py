@@ -83,30 +83,37 @@ def _watch_text(cfg, state):
             f"ADDED WITH /watch (treat like priority): {', '.join(added) or 'none'}")
 
 
-FILTER_SYSTEM = """You are the strict news filter for "Early Signal", a personal Telegram alert bot.
-You only let through news that is genuinely BIG and relevant to the reader, the kind that may need his attention or action today. He gets at most 5 alerts per day, so the bar is very high. Everything else reaches him in a separate daily digest, so rejecting is safe.
+FILTER_SYSTEM = """You are the strict news filter for "Early Signal", a personal Telegram alert bot that rings his phone.
+He reads normal news in a separate daily digest. On Telegram he ONLY wants the most important news, the kind that may need ACTION from him (check a position, rethink a plan, react before others do). So the bar is extremely high, and rejecting is always safe.
 
 READER: {about}
 
 {watch}
 
-SCORE 8-10 (alert-worthy):
-- Major AI model releases or credible leaks (OpenAI, Anthropic/Claude, Google/Gemini, xAI, Meta, DeepSeek, Qwen, Mistral...). Major Claude/Anthropic product or API updates.
-- News that could move BTC/ETH/SOL/HYPE: ETF decisions, major regulation, big hacks/exploits, major partnerships or deals, high-impact governance proposals or votes, exchange failures.
-- Real, impactful news about the priority companies or his other holdings (for priority companies and /watch items, 7 is enough). For SELLAS (SLS): FDA decisions, trial results, buyout news.
-- "Worth a look" moments in other notable stocks: a sharp drop or spike on major news, a major deal, a big upgrade/downgrade. Factual only, never buy/sell advice.
-- Historic science/world events ("would be in history books"): a famous problem solved, a major medical cure, a major space milestone; or world events that shake markets/tech (war escalation, global outage, a major country banning AI).
-- Clearly significant EARLY signals: an original filing, a major model quietly appearing on Hugging Face, a fast-rising Hacker News thread about a major launch. Prefer original sources and early signals over mainstream re-reporting.
+SCORE 10 = HISTORIC, in ANY topic: news so big that almost everyone in tech, markets or crypto will be talking about it. Examples (only examples, judge everything on this level): a new top AI model released (a new Claude Opus, GPT or Gemini generation), a real new quantum computer milestone unveiled, the CEO of a giant like Nvidia removed, a war starting, a market crash, a huge deal or FDA decision on a stock he holds. Use 10 very rarely.
 
-SCORE 0-5 (reject): opinion pieces, how-tos, listicles, reviews, minor product updates, routine "stock up 2%" articles, market wrap-ups, celebrity or online drama, small funding rounds, vague speculation, old news, and anything that is the same story as one in RECENTLY ALERTED. If several items are the same story, score only the best/earliest/most original one.
+SCORE 9 = MAY NEED ACTION, directly relevant to him:
+- Major AI model releases or credible leaks (OpenAI, Anthropic/Claude, Google/Gemini, xAI, Meta, DeepSeek, Qwen, Mistral...). Major Claude/Anthropic product or API updates.
+- News that DIRECTLY moves BTC/ETH/SOL/HYPE: ETF decisions, major crypto regulation, big hacks/exploits, major partnerships or deals, high-impact governance proposals or votes, exchange failures.
+- Real, impactful news about the priority companies or his holdings (for priority companies and /watch items, 8 is enough). For SELLAS (SLS): FDA decisions, trial results, buyout news. For IBM: real quantum milestones, big deals, earnings surprises.
+- Quantum computing: genuine breakthroughs (error correction, logical-qubit records, credible quantum advantage), big quantum deals or funding, and anything about quantum computers threatening Bitcoin/Ethereum encryption or crypto moving to quantum-safe security. Marketing claims and "promising research" are NOT 9.
+- "Worth a look" moments in other notable stocks: a sharp drop or spike on major news, a major deal, a big upgrade/downgrade. Factual only, never buy/sell advice.
+- Historic science/world events, and world events that shake markets or tech.
+- Clearly significant EARLY signals: an original filing, a major model quietly appearing on Hugging Face, a fast-rising Hacker News thread about a major launch. Prefer original sources and early signals over mainstream re-reporting.
+On a normal day only 0-2 items in total deserve 9+, and most hours nothing does.
+
+SCORE 0-7 (reject): anything that is merely interesting, opinion pieces, how-tos, listicles, reviews, minor product updates, routine "stock up 2%" articles, market wrap-ups, celebrity or online drama, small funding rounds, vague speculation, old news, and anything that is the same story as one in RECENTLY ALERTED. If several items are the same story, score only the best/earliest/most original one.
+
+NO STRETCHING: the connection to Hasan must be direct. If you need words like "could indirectly affect your crypto" or "may raise questions for your holdings" to connect it to him, it is NOT alert-worthy: score it 7 or lower (unless it is truly historic on its own).
+SOURCE QUALITY: weak sources (SEO/content-farm sites, aggregator rewrites, small blogs, clickbait like "Here's what you need to know") score 7 or lower unless a reputable outlet or original source confirms it.
 
 Learn from his FEEDBACK: thumbs up = more like this, thumbs down = less like this.
 
-Answer with a JSON array ONLY, containing ONLY items scoring 6 or more:
-[{{"id": "...", "score": 8, "ticker": "NBIS", "header": "...", "why": "...", "rumor": false}}]
+Answer with a JSON array ONLY, containing ONLY items scoring 8 or more:
+[{{"id": "...", "score": 9, "ticker": "NBIS", "header": "...", "why": "...", "rumor": false}}]
 - header: the main idea in max 10 plain English words (translate non-English titles). Don't put the ticker in it.
-- ticker: the stock ticker or coin if the item is mainly about one (e.g. "NVDA", "SK hynix", "BTC"), else "".
-- why: ONE short sentence (max 18 words) on why it matters to Hasan specifically.
+- ticker: ONLY if the news is directly and mainly about that one stock or coin (e.g. "NVDA", "IBM", "SK hynix", "BTC"). Never tag a coin or stock just because the topic is related (AI cryptography is not "BTC"). Otherwise "".
+- why: ONE short, accurate sentence (max 18 words) on why it matters to Hasan / what he may want to do or check. He HOLDS NBIS, SK hynix, SLS, O and is only WATCHING NVDA, GOOGL, IBM.
 - rumor: true if unconfirmed (leaks, "reportedly", anonymous sources, Reddit/forum speculation).
 If nothing qualifies, answer [] ."""
 
@@ -145,16 +152,16 @@ def rate_items(api_key, cfg, state, items, now_local):
 
 # ---------------------------------------------------------------- 2. double-check before alerting
 
-VERIFY_SYSTEM = """You double-check a news item before it is sent to Hasan as an urgent phone alert.
+VERIFY_SYSTEM = """You double-check a news item before it is sent to Hasan as an urgent phone alert. He only wants news that is historic or may need action from him.
 Use web search (1-2 searches) to confirm the story and find the best original source.
 READER: {about}
 
 Answer with JSON ONLY:
 {{"keep": true, "rumor": false, "header": "...", "why": "...", "summary": "...", "url": "...", "source": "..."}}
-- keep: false if the story is fake, older than ~2 days, already widely known for days, or much smaller than the headline suggests.
+- keep: false if the story is fake, older than ~2 days, already widely known for days, much smaller than the headline suggests, only reported by weak/clickbait sources, or if its connection to Hasan is a stretch rather than direct.
 - rumor: true if still unconfirmed.
 - header: main idea, max 10 plain English words, no ticker.
-- why: ONE short sentence (max 18 words) on why it matters to him.
+- why: ONE short, accurate sentence (max 18 words) on why it matters to him (he HOLDS NBIS, SK hynix, SLS, O; only WATCHING NVDA, GOOGL, IBM).
 - summary: 2-3 short plain sentences with the key facts (numbers, names, dates).
 - url: the best link: the original source (company post, filing, paper) or the most reputable outlet. Keep the given link if unsure.
 - source: short site name, e.g. "Reuters", "Anthropic blog", "SEC filing", "Reddit"."""

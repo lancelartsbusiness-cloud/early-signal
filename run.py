@@ -4,7 +4,7 @@ Order of a run:
   1. read your Telegram commands and 👍/👎 taps
   2. read all news sources
   3. Claude rates the new headlines, double-checks the big ones
-  4. send alerts (max 5 a day, silent at night)
+  4. send alerts (max 3 a day; historic news up to 10)
   5. once a day in the morning: the "Today" events alert
   6. report problems if something is broken
 """
@@ -26,7 +26,8 @@ BASE = Path(__file__).resolve().parent
 HELP = (
     "👋 <b>Early Signal</b>\n"
     "I message you only when something big happens: AI, crypto, your stocks, "
-    "or historic news. Max 5 alerts a day, silent from 1am to 8am.\n\n"
+    "quantum, or historic news. Max 3 a day, at least 3 hours apart. "
+    "Truly historic news can come anytime (up to 10 a day).\n\n"
     "<b>Commands</b>\n"
     "/watch NAME: start watching a stock, coin or topic (e.g. /watch AMD)\n"
     "/unwatch NAME: stop watching it\n"
@@ -78,10 +79,12 @@ def status_text(cfg, state, now_local):
     total = len(state["feed_status"])
     last = state.get("last_run")
     last_txt = datetime.fromtimestamp(last, ZoneInfo(cfg["timezone"])).strftime("%H:%M") if last else "never"
+    day = state["alerts_today"]
+    today_count = day["count"] if day.get("date") == now_local.strftime("%Y-%m-%d") else 0
     lines = [
         "📡 <b>Early Signal status</b>",
         f"Last check: {last_txt} (Baku)",
-        f"Alerts today: {state['daily']['count']}/{cfg['max_alerts_per_day']}",
+        f"Alerts today: {today_count}/{cfg['max_alerts_per_day']}",
         f"Sources working: {total - len(failing)}/{total}",
     ]
     if failing:
@@ -204,31 +207,55 @@ def similar(a, b):
     return SequenceMatcher(None, a.lower(), b.lower()).ratio()
 
 
-def pick_alerts(cfg, rated, items_by_id, slots):
+def alert_budget(cfg, state, now, night):
+    """How many alerts this run may send: (normal, historic).
+    Normal news: max 3 a day, 1 per run, 3 hours apart, never at night.
+    Historic news (score 10): any time, skips the gap, up to 10 a day."""
+    count = state["alerts_today"]["count"]
+    last = max((a["ts"] for a in state["alerts"]), default=0)
+    gap_ok = now - last >= cfg.get("min_hours_between_alerts", 3) * 3600
+    normal = 0
+    if not night and gap_ok and count < cfg["max_alerts_per_day"]:
+        normal = min(cfg.get("max_alerts_per_run", 1), cfg["max_alerts_per_day"] - count)
+    historic = max(0, min(cfg.get("max_historic_per_run", 2),
+                          cfg.get("max_alerts_per_day_historic", 10) - count))
+    return normal, historic
+
+
+def pick_alerts(cfg, rated, items_by_id, normal_slots, historic_slots):
+    """Returns candidates [(item, rated, kind)], best first, with a few spares in case checks drop some."""
     priority_ids = {k.lower() for k in cfg["priority_companies"]}
-    chosen = []
+    historic_score = cfg.get("historic_score", 10)
+    chosen, n_normal, n_hist = [], 0, 0
     for r in sorted(rated, key=lambda x: x.get("score", 0), reverse=True):
         item = items_by_id.get(r["id"])
         if not item:
             continue
+        if any(similar(r.get("header", ""), c[1].get("header", "")) > 0.6 for c in chosen):
+            continue                                 # same story twice
+        score = r.get("score", 0)
         ticker = (r.get("ticker") or "").lower()
         is_priority = item.get("priority") or ticker in priority_ids
         need = cfg["thresholds"]["priority_alert"] if is_priority else cfg["thresholds"]["alert"]
-        if r.get("score", 0) < need:
-            continue
-        if any(similar(r.get("header", ""), c[1].get("header", "")) > 0.6 for c in chosen):
-            continue                                 # same story twice
-        chosen.append((item, r))
-        if len(chosen) >= slots + 2:                 # a couple of spares in case checks fail
-            break
+        if score >= historic_score and historic_slots > 0 and n_hist < historic_slots + 2:
+            chosen.append((item, r, "historic"))
+            n_hist += 1
+        elif score >= need and normal_slots > 0 and n_normal < normal_slots + 2:
+            chosen.append((item, r, "normal"))
+            n_normal += 1
     return chosen
 
 
-def build_alerts(api_key, cfg, chosen, slots, now_local):
-    final = []
-    for item, rated in chosen:
-        if len(final) >= slots:
+def build_alerts(api_key, cfg, chosen, normal_slots, historic_slots, now_local):
+    final, n_normal = [], 0
+    total_cap = max(normal_slots, historic_slots)
+    for item, rated, kind in chosen:
+        if len(final) >= total_cap:
             break
+        if kind == "normal" and n_normal >= normal_slots:
+            continue
+        if kind == "historic" and len(final) >= historic_slots:
+            continue
         alert = {
             "header": rated.get("header") or item["title"],
             "why": rated.get("why", ""),
@@ -237,6 +264,7 @@ def build_alerts(api_key, cfg, chosen, slots, now_local):
             "source": item["source"],
             "rumor": bool(rated.get("rumor")),
             "ticker": rated.get("ticker", ""),
+            "kind": kind,
         }
         try:
             check = brain.verify_item(api_key, cfg, item, rated, now_local)
@@ -254,6 +282,8 @@ def build_alerts(api_key, cfg, chosen, slots, now_local):
         except Exception as exc:                     # check failed: still send, unchecked
             log(f"check failed ({exc}); sending unchecked")
         alert["aid"] = sources.make_id(item["id"])[:8]
+        if kind == "normal":
+            n_normal += 1
         final.append(alert)
     return final
 
@@ -312,8 +342,8 @@ def main():
             log("Not connected yet: open your bot in Telegram and send /start, then run again.")
             return
 
-        if state["daily"]["date"] != today:
-            state["daily"] = {"date": today, "count": 0}
+        if state["alerts_today"]["date"] != today:
+            state["alerts_today"] = {"date": today, "count": 0}
 
         # 2. news sources
         items, status = sources.fetch_all(cfg, state)
@@ -345,26 +375,27 @@ def main():
             return
 
         # 3 + 4. rate, check, send
-        slots = cfg["max_alerts_per_day"] - state["daily"]["count"]
+        nh = cfg["night_hours"]
+        night = nh["start"] <= now_local.hour < nh["end"]
+        normal_slots, historic_slots = alert_budget(cfg, state, now, night)
         try:
-            if slots > 0 and new_items:
+            if historic_slots > 0 and new_items:
                 new_items.sort(key=lambda it: (not it["priority"], -(it["ts"] or now)))
                 new_items = new_items[:150]
                 rated = brain.rate_items(api_key, cfg, state, new_items, now_local)
                 by_id = {it["id"]: it for it in new_items}
-                chosen = pick_alerts(cfg, rated, by_id, slots)
-                log(f"{len(new_items)} new, {len(rated)} rated 6+, {len(chosen)} candidates")
-                alerts = build_alerts(api_key, cfg, chosen, slots, now_local)
+                chosen = pick_alerts(cfg, rated, by_id, normal_slots, historic_slots)
+                log(f"{len(new_items)} new, {len(rated)} rated 8+, {len(chosen)} candidates, "
+                    f"slots: {normal_slots} normal / {historic_slots} historic")
+                alerts = build_alerts(api_key, cfg, chosen, normal_slots, historic_slots, now_local)
                 if alerts:
                     text, buttons = format_alerts(alerts)
-                    q = cfg["quiet_hours"]
-                    silent = q["start"] <= now_local.hour < q["end"]
-                    tg.send(chat_id, text, buttons=buttons, silent=silent)
-                    state["daily"]["count"] += len(alerts)
+                    tg.send(chat_id, text, buttons=buttons)          # always rings
+                    state["alerts_today"]["count"] += len(alerts)
                     for a in alerts:
                         state["alerts"].append({"aid": a["aid"], "header": a["header"],
                                                 "url": a["url"], "ts": now})
-                    log(f"sent {len(alerts)} alert(s){' silently' if silent else ''}")
+                    log(f"sent {len(alerts)} alert(s): {[a['kind'] for a in alerts]}")
 
             # 5. morning events
             if state["events_date"] != today and now_local.hour >= cfg["events_hour"]:

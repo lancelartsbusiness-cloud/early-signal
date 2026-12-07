@@ -60,7 +60,8 @@ def format_alerts(alerts):
         if a.get("rumor"):
             header = f"(rumor) {header}"
         number = f"{n}. " if many else ""
-        lines = [f"🔴 <b>{number}{esc(header)}</b>"]
+        mark = "🚨" if a.get("kind") == "historic" else "🔴"
+        lines = [f"{mark} <b>{number}{esc(header)}</b>"]
         if a.get("why"):
             lines.append(f"<i>{esc(a['why'])}</i>")
         if a.get("summary"):
